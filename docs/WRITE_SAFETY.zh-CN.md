@@ -2,6 +2,9 @@
 
 [English](WRITE_SAFETY.md) | **简体中文**
 
+> [!IMPORTANT]
+> 本项目当前所有文档均由 AI 模型编写，尚未完成人工修改与校对。内容可能存在错误或遗漏，请仔细甄别，并在操作前核实关键信息。后续将逐步完成人工修改与校对。
+
 EA3 与 EAair 的 v0.5.4 EAU1 均由 Rust CLI 直接处理 HID、USB 位置、磁盘匹配、UF2、会话和重连。刷写各步骤由独立进程限时执行。旧串口迁移仍使用内嵌 PowerShell。
 
 1. **定位引导盘。** 通过 Configuration Manager 从 USBSTOR 回溯物理插口，按磁盘编号匹配可移动 FAT 卷。切换设备前检查前一 USB 存储已释放。
