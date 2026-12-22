@@ -1,9 +1,11 @@
-# Windows 写盘保护机制
+# Windows write safeguards
 
-EA3 与 EAair 的 v0.5.4 EAU1 均由 Rust CLI 直接处理 HID、USB 位置、磁盘匹配、UF2、会话和重连。刷写各步骤由独立进程限时执行。旧串口迁移仍使用内嵌 PowerShell。
+**English** | [简体中文](WRITE_SAFETY.zh-CN.md)
 
-1. **定位引导盘。** 通过 Configuration Manager 从 USBSTOR 回溯物理插口，按磁盘编号匹配可移动 FAT 卷。切换设备前检查前一 USB 存储已释放。
-2. **确认卷身份。** 挂载和创建文件前均要求连续两次识别到同一卷，核对插口、磁盘号、卷序列号、盘符和 Board-ID。EAair 接收器同时支持 `nRF52840-nicenano` 与 `nRF52840-pca10059-v1` 引导盘，并核对引导 UID。
-3. **创建文件。** 两款产品均用卷 GUID 路径写入。创建文件前遇到暂态卷错误会重新核对，最多尝试创建三次，绝不覆盖已有文件。
+For EA3 and EAair v0.5.4 EAU1, the Rust CLI handles HID, USB location, disk matching, UF2, sessions and reconnection. Each flashing step runs in a separate process with a timeout. Legacy serial migration still uses embedded PowerShell.
 
-创建文件的重试次数与写入失败后的补刷次数分开计算。写入后仍需等待目标应用重连并验证版本和 Build ID。中断时按[恢复规则](../README.zh-CN.md#更新中断后)处理。
+1. **Locate the boot drive.** The updater uses Configuration Manager to trace USBSTOR back to the physical port and matches the disk number to a removable FAT volume. Before switching devices, it checks that Windows has released the previous USB storage device.
+2. **Confirm the volume.** At mount time and again before file creation, the updater requires two consecutive observations of the same volume. It checks the port, disk number, volume serial number, drive letter and Board-ID. The EAair receiver accepts `nRF52840-nicenano` and `nRF52840-pca10059-v1` boot drives and verifies the bootloader UID.
+3. **Create the file.** Both models use the volume GUID path. A transient volume error triggers another identity check. The updater makes at most three attempts to create the file and never overwrites an existing file.
+
+File creation attempts are counted separately from a repeat flash after a write failure. The target application must reconnect and pass version and Build ID checks. For interruptions, see [recovery rules](../README.md#after-an-interruption).

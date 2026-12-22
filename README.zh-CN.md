@@ -1,15 +1,17 @@
-# ErgoAstra Updater · Windows x64
+# ErgoAstra · UF2 更新器
 
-> **RF performance:** It has not been verified that radio performance meets the intended requirements. No claims are made about range, latency, throughput or reliability.
->
+[English](README.md) | **简体中文**
+
 > **射频性能：尚未验证射频性能是否符合预期。** 暂不对通信距离、时延、吞吐量或可靠性作出承诺。
 
-`ea-updater` 是 EA3 和 EAair 的命令行更新器。它先确认设备身份与固件包匹配，再请求设备进入 UF2 模式，最后等待应用重连并核对版本和 Build ID。
+[项目主页](https://github.com/c1od25/ErgoAstra/blob/main/README.zh-CN.md) · [写盘保护机制](docs/WRITE_SAFETY.zh-CN.md)
+
+`ea-updater` 是用 Rust 编写的 EA3 和 EAair 命令行更新器。重启后，可移动磁盘的名称可能发生变化。更新器会核对设备角色和引导卷。它先确认设备身份与固件包匹配，再请求设备进入 UF2 模式，最后等待应用重连并核对版本和 Build ID。
 
 - 已有固件包：从[检查和识别](#检查和识别)开始。`verify`、`scan` 和 `flash --dry-run` 均不写设备。
 - 设备已支持 `HID_1`：预演结果与实物一致后，按[自动更新](#后续版本自动更新)选择单台或整套。
 - 更新中断：保留原包、会话文件和 USB 插口，先读[恢复规则](#更新中断后)。
-- 修改工具：参阅[源码与构建](#源码与构建)、[写盘保护机制](docs/WRITE_SAFETY.md)。
+- 修改工具：参阅[源码与构建](#源码与构建)、[写盘保护机制](docs/WRITE_SAFETY.zh-CN.md)。
 
 > **更新或回退前请注意：** EA3 和 EAair 在 Build ID 变化后，首次启动会重置模式、端点、无线偏好、外部供电和灯光设置，保留蓝牙配对和 Studio 键位。设备成功记录新 Build ID 后会再重启一次，请保持连接。重刷同一构建会保留这些偏好。
 
@@ -46,10 +48,10 @@ EA3 接收器使用现有 TinyUF2 的 `S3DKC1BOOT`，升级后只接原生 USB �
 
 ## 后续版本自动更新
 
-以下命令会实际写入。关闭其他更新工具；更新过程中不要换 USB 插口。
+以下命令可能实际写入。请按需选择一条，并将 `DEVICE_UID` 替换为设备的实际 UID。关闭其他更新工具；更新过程中不要换 USB 插口。
 
 ```powershell
-.\ea-updater.exe flash --uid <替换为设备UID> --file .\EA3\EA3_ea3_left.uf2
+.\ea-updater.exe flash --uid "DEVICE_UID" --file .\EA3\EA3_ea3_left.uf2
 .\ea-updater.exe flash --model EAair --role dongle --package .\EAair
 .\ea-updater.exe flash --model EA3 --package .\EA3
 .\ea-updater.exe resume --session last
@@ -57,7 +59,7 @@ EA3 接收器使用现有 TinyUF2 的 `S3DKC1BOOT`，升级后只接原生 USB �
 
 日常更新请选择可信来源的 EAU1 日用应用。单文件需同目录 `SHA256SUMS` 或 `--sha256` 指定完整摘要。整包使用 `firmware.json`、摘要与 UF2 内嵌身份互查。摘要不代替签名。
 
-**校验通过不代表镜像适合日用。** 仅使用与设备匹配的可信应用固件。不要用这些更新命令写入 `settings_reset` 或引导镜像。
+**校验通过不代表镜像适合日用。** 本仓不分发固件。仅使用与设备匹配的可信应用固件。不要用这些更新命令写入 `settings_reset` 或引导镜像。
 
 ## 更新中断后
 
@@ -84,9 +86,11 @@ UF2 模式时，可用 `.\ea-updater.exe resume --session <会话文件路径> -
 
 ## 源码与构建
 
-从仓库根目录运行。Linux 可以执行离线校验；Windows 设备操作需要在 Windows x64 上构建并运行。发布模式生成 `target/release/ea-updater.exe`。
+在仓库根目录使用稳定版 Rust 和 Cargo，首次构建会下载 `Cargo.lock` 中的依赖。构建无需连接设备或访问私有服务。Linux 可以执行离线校验；Windows 设备操作需要在 Windows x64 上构建并运行。发布模式生成 `target/release/ea-updater.exe`。
 
 ```sh
+cargo check --locked
+cargo run --locked -- --help
 cargo build --release --locked
 ```
 
@@ -99,4 +103,10 @@ cargo build --release --locked
 
 ### 如何避免写错盘
 
-设备进入 UF2 模式后，更新器会重新核对物理插口、引导盘和卷身份。详见[写盘保护机制](docs/WRITE_SAFETY.md)。
+设备进入 UF2 模式后，更新器会重新核对物理插口、引导盘和卷身份。详见[写盘保护机制](docs/WRITE_SAFETY.zh-CN.md)。
+
+## 致谢
+
+本仓采用 [MIT 许可](LICENSE)。感谢 [Microsoft UF2](https://github.com/microsoft/uf2)、[Adafruit TinyUF2](https://github.com/adafruit/tinyuf2)、[hidapi](https://github.com/ruabmbua/hidapi-rs)、[windows-rs](https://github.com/microsoft/windows-rs)，以及 [anyhow](https://crates.io/crates/anyhow)、[clap](https://crates.io/crates/clap)、[hex](https://crates.io/crates/hex)、[Serde](https://serde.rs/) 和 [RustCrypto](https://github.com/RustCrypto/hashes) 的维护者。各依赖保留自身许可条款，详见[锁定版本](Cargo.lock)。
+
+[贡献指南](CONTRIBUTING.zh-CN.md) · [安全政策](SECURITY.zh-CN.md)

@@ -1,33 +1,98 @@
 # ErgoAstra · UF2 updater
 
+**English** | [简体中文](README.zh-CN.md)
+
 > **RF performance:** It has not been verified that radio performance meets the intended requirements. No claims are made about range, latency, throughput or reliability.
->
-> **射频性能：尚未验证射频性能是否符合预期。** 暂不对通信距离、时延、吞吐量或可靠性作出承诺。
 
-[中文使用指南](README.zh-CN.md) · [Project overview](https://github.com/c1od25/ErgoAstra) · [Write safeguards](docs/WRITE_SAFETY.md)
+[Project overview](https://github.com/c1od25/ErgoAstra) · [Write safeguards](docs/WRITE_SAFETY.md)
 
-A Rust CLI for EA3 and EAair. A removable drive can appear under a different name after a reboot. The updater checks the keyboard role, matches the boot volume and verifies the returning application before marking the update complete.
+`ea-updater` is a Rust CLI for EA3 and EAair. A removable drive can appear under a different name after a reboot. The updater matches the package to the device and its role, requests UF2 mode, identifies the boot volume and checks the version and Build ID when the application reconnects.
 
-## Start without hardware
+- Have a package? Start with [verification and discovery](#verification-and-discovery). `verify`, `scan` and `flash --dry-run` do not write to the device.
+- Already running `HID_1`? Check the dry run against the hardware, then [update one device or a set](#automatic-updates).
+- Interrupted? Keep the original package, session file and USB port. Read the [recovery rules](#after-an-interruption).
+- Working on the updater? See [source and build](#source-and-build) and [write safeguards](docs/WRITE_SAFETY.md).
 
-Use stable Rust and Cargo on Linux. The first build downloads the dependencies in `Cargo.lock`.
+> **Before upgrading or rolling back:** On the first boot after a Build ID change, EA3 and EAair reset mode, endpoint, radio preferences, external power and lighting settings. Bluetooth pairings and Studio keymaps are retained. Keep the device connected for one more reboot after it records the new Build ID. Reinstalling the same build preserves preferences.
+
+## First installation
+
+Default discovery cannot find older firmware without `HID_1`. Install manually using the table below, or see [legacy EA3 migration](#legacy-ea3-migration) for supported serial devices.
+
+Connect one board at a time. Enter UF2 mode and copy **one application for that role** to the boot drive. Wait for the reboot before connecting the next board. Do not copy the whole directory or use `settings_reset`.
+
+The EA3 receiver uses the existing TinyUF2 `S3DKC1BOOT` drive. After migration, only native USB is needed. Both halves and the EAair receiver use nice!nano v2 compatible UF2 images. Only the EAair receiver also accepts `nRF52840-pca10059-v1`; the updater compares the boot USB serial with the application UID at mount and write time. The boot drives alone cannot distinguish left from right.
+
+| Model | Left | Right | Receiver |
+|---|---|---|---|
+| EA3 | `EA3_ea3_left.uf2` | `EA3_ea3_right.uf2` | `EA3-ESP32S3-screen_tinyuf2.uf2` |
+| EAair | `EAair_left.uf2` | `EAair_right.uf2` | `EAair_dongle.uf2` |
+
+## Verification and discovery
+
+Open PowerShell in the extracted directory. `verify` reads files, default `scan` queries HID, and `--dry-run` also checks the Windows USB location. None requests a reboot.
+
+```powershell
+.\ea-updater.exe verify --package .\EA3
+.\ea-updater.exe verify --package .\EAair
+.\ea-updater.exe scan
+.\ea-updater.exe flash --model EA3 --package .\EA3 --dry-run
+```
+
+`scan` returns JSON. Older firmware without `HID_1` will not appear until the first manual installation. The application Target ID identifies model and role. The updater compares the HWINFO UID with the USB serial number. Select devices individually by UID if several share a model and role. Set selection uses roles and cannot infer radio pairing.
+
+## Automatic updates
+
+**These commands can write firmware.** Choose one command and replace `DEVICE_UID` with the actual UID where applicable. Close other update tools and keep the USB port unchanged.
+
+```powershell
+.\ea-updater.exe flash --uid "DEVICE_UID" --file .\EA3\EA3_ea3_left.uf2
+.\ea-updater.exe flash --model EAair --role dongle --package .\EAair
+.\ea-updater.exe flash --model EA3 --package .\EA3
+.\ea-updater.exe resume --session last
+```
+
+Use trusted EAU1 application images intended for daily use. For a single file, provide `SHA256SUMS` in the same directory or the full digest via `--sha256`. For packages, the updater cross-checks `firmware.json`, hashes and embedded UF2 identities. A digest does not authenticate the publisher.
+
+**Passing verification does not guarantee suitability for daily use.** This repository distributes no firmware. Use only trusted applications for your exact hardware. Never use these commands for `settings_reset` or bootloader images.
+
+## After an interruption
+
+Sessions live in `%LOCALAPPDATA%\ErgoAstra\Updater`. The updater records write errors in `last_io_error`. After a definite write or flush error, including Windows error 34, it checks the application first. If the target version and Build ID match, it proceeds. Only if it sees the original application twice in succession with matching UID, Target and USB location does it re-enter boot mode and repeat the flash once. It persists `retried` before that attempt.
+
+Stop and inspect the device for legacy serial migration, a timeout, ambiguous identity, a device still in boot mode or a second failure. Success requires verification after the target application reconnects.
+
+`resume` rechecks original paths, digests and targets and skips verified devices. For uncertain outcomes after reboot or writing, it rechecks UID, location and build without writing again. If the application has not returned, restore that device manually before resuming. Specify the UID explicitly when starting over.
+
+One exception allows a first write: a single EAair receiver session interrupted at `RebootRequested`, before writing, with the receiver still in UF2 mode at the original USB location. Use `.\ea-updater.exe resume --session <session-file> --boot-uid <original-application-UID>`. The option is rejected from `Writing` onward.
+
+## Legacy EA3 migration
+
+Only explicit `--legacy-port COMxx --uid <native-USB-serial>` enables `EA3-UPDATE/1` for `scan` or `flash`. Select the corresponding CDC port for a half. For ESP32-S3 connect native USB and CH343 UART0 simultaneously, with only one receiver of that model attached. The legacy UART cannot uniquely identify the chip. Upgrade manually if the wiring is uncertain. Older EAair firmware does not support this protocol. Migration must target a new HID application.
+
+## Source and build
+
+Use stable Rust and Cargo from the repository root. The first build downloads the dependencies in `Cargo.lock`. Building requires no device or private service. Linux supports offline verification. For device operations, build and run on Windows x64. The release executable is `target/release/ea-updater.exe`.
 
 ```sh
 cargo check --locked
 cargo run --locked -- --help
+cargo build --release --locked
 ```
 
-No device or private service is needed to build. Linux covers offline logic. Live discovery and device operations require Windows x64 and compatible hardware; use a compatible build for those paths.
+| Step | Source |
+|---|---|
+| Parse commands, select targets and persist or restore sessions | `main()` and `run()` in [main.rs](src/main.rs) |
+| Load packages, check digests and parse UF2 identity | `load()` and `parse_uf2()` in [firmware.rs](src/firmware.rs) |
+| Enumerate, reboot, write and reconnect | [transport.rs](src/transport.rs), [native.rs](src/native.rs) |
+| Migrate legacy EA3 serial devices | [usb.ps1](src/usb.ps1) |
 
-## Read the update path
+### Preventing writes to the wrong drive
 
-1. [Parse the UF2 blocks and image identity](src/firmware.rs).
-2. [Plan a target and persist session state](src/main.rs).
-3. [Check USB and volume identity](src/native.rs) before writing.
-4. [Reconcile the returning device](src/transport.rs). Keep the original package and session file if interrupted.
-
-**Safety:** no firmware is distributed here. Use only trusted packages for your exact hardware. Format checks and hashes do not establish who built an image. `verify`, `scan` and `flash --dry-run` do not write firmware. Keep bootloader and settings-reset images out of application updates. A changed Build ID may reset device preferences.
+After the device enters UF2 mode, the updater rechecks the physical port, boot drive and volume identity. See [write safeguards](docs/WRITE_SAFETY.md).
 
 ## Credits
 
 [MIT](LICENSE). Thanks to [Microsoft UF2](https://github.com/microsoft/uf2), [Adafruit TinyUF2](https://github.com/adafruit/tinyuf2), [hidapi](https://github.com/ruabmbua/hidapi-rs), [windows-rs](https://github.com/microsoft/windows-rs), and the Rust maintainers of [anyhow](https://crates.io/crates/anyhow), [clap](https://crates.io/crates/clap), [hex](https://crates.io/crates/hex), [Serde](https://serde.rs/) and [RustCrypto](https://github.com/RustCrypto/hashes). Dependencies retain their own terms; see [locked versions](Cargo.lock).
+
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
