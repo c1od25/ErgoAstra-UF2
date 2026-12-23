@@ -3,7 +3,7 @@
 **English** | [简体中文](WRITE_SAFETY.zh-CN.md)
 
 > [!IMPORTANT]
-> AI models wrote all current project documentation. Human editing and proofreading are still pending. The documentation may contain errors or omissions. Read it critically and verify key details before taking action. Human editors will revise and proofread the documents in stages.
+> This project’s documentation was written with AI assistance. Human editing and proofreading are still pending. The documentation may contain errors or omissions. Read it critically and verify key details before taking action. Human editors will revise and proofread the documents in stages.
 
 For EA3 and EAair v0.5.4 EAU1, the Rust CLI handles HID, USB location, disk matching, UF2, sessions and reconnection. Each flashing step runs in a separate process with a timeout. Legacy serial migration still uses embedded PowerShell.
 
