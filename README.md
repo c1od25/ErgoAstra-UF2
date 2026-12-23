@@ -9,12 +9,13 @@
 
 [Project overview](https://github.com/c1od25/ErgoAstra) · [Write safeguards](docs/WRITE_SAFETY.md)
 
-`ea-updater` is a Rust CLI for EA3 and EAair. A removable drive can appear under a different name after a reboot. The updater matches the package to the device and its role, requests UF2 mode, identifies the boot volume and checks the version and Build ID when the application reconnects.
+`ea-updater` is a command-line firmware updater for EA3 and EAair, written in Rust. Windows x64 supports device discovery, UF2 installation and verification after reconnect. Linux supports offline package verification.
 
-- Have a package? Start with [verification and discovery](#verification-and-discovery). `verify`, `scan` and `flash --dry-run` do not write to the device.
-- Already running `HID_1`? Check the dry run against the hardware, then [update one device or a set](#automatic-updates).
-- Interrupted? Keep the original package, session file and USB port. Read the [recovery rules](#after-an-interruption).
-- Working on the updater? See [source and build](#source-and-build) and [write safeguards](docs/WRITE_SAFETY.md).
+## Update procedure
+
+1. [Verify the package and identify the devices](#verification-and-discovery). `verify`, `scan` and `flash --dry-run` are read-only operations.
+2. For devices that support `HID_1`, confirm the dry run matches the hardware before [writing firmware](#firmware-installation). For older devices, see [first installation](#first-installation).
+3. The updater checks the version and Build ID after each device reconnects. If interrupted, keep the original package, session file and USB port and follow the [recovery procedure](#recovery).
 
 > **Before upgrading or rolling back:** On the first boot after a Build ID change, EA3 and EAair reset mode, endpoint, radio preferences, external power and lighting settings. Bluetooth pairings and Studio keymaps are retained. Keep the device connected for one more reboot after it records the new Build ID. Reinstalling the same build preserves preferences.
 
@@ -44,7 +45,7 @@ Open PowerShell in the extracted directory. `verify` reads files, default `scan`
 
 `scan` returns JSON. Older firmware without `HID_1` will not appear until the first manual installation. The application Target ID identifies model and role. The updater compares the HWINFO UID with the USB serial number. Select devices individually by UID if several share a model and role. Set selection uses roles and cannot infer radio pairing.
 
-## Automatic updates
+## Firmware installation
 
 **These commands can write firmware.** Choose one command and replace `DEVICE_UID` with the actual UID where applicable. Close other update tools and keep the USB port unchanged.
 
@@ -59,7 +60,7 @@ Use trusted EAU1 application images intended for daily use. For a single file, p
 
 **Passing verification does not guarantee suitability for daily use.** This repository distributes no firmware. Use only trusted applications for your exact hardware. Never use these commands for `settings_reset` or bootloader images.
 
-## After an interruption
+## Recovery
 
 Sessions live in `%LOCALAPPDATA%\ErgoAstra\Updater`. The updater records write errors in `last_io_error`. After a definite write or flush error, including Windows error 34, it checks the application first. If the target version and Build ID match, it proceeds. Only if it sees the original application twice in succession with matching UID, Target and USB location does it re-enter boot mode and repeat the flash once. It persists `retried` before that attempt.
 
@@ -90,7 +91,7 @@ cargo build --release --locked
 | Enumerate, reboot, write and reconnect | [transport.rs](src/transport.rs), [native.rs](src/native.rs) |
 | Migrate legacy EA3 serial devices | [usb.ps1](src/usb.ps1) |
 
-### Preventing writes to the wrong drive
+### Boot volume identification and write protection
 
 After the device enters UF2 mode, the updater rechecks the physical port, boot drive and volume identity. See [write safeguards](docs/WRITE_SAFETY.md).
 

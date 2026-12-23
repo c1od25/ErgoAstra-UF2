@@ -9,21 +9,22 @@
 
 [项目主页](https://github.com/c1od25/ErgoAstra/blob/main/README.zh-CN.md) · [写盘保护机制](docs/WRITE_SAFETY.zh-CN.md)
 
-`ea-updater` 是用 Rust 编写的 EA3 和 EAair 命令行更新器。重启后，可移动磁盘的名称可能发生变化。更新器会核对设备角色和引导卷。它先确认设备身份与固件包匹配，再请求设备进入 UF2 模式，最后等待应用重连并核对版本和 Build ID。
+`ea-updater` 是面向 EA3 和 EAair 的命令行固件更新工具，使用 Rust 编写。Windows x64 支持设备识别、UF2 写入及重连验证；Linux 支持离线校验固件包。
 
-- 已有固件包：从[检查和识别](#检查和识别)开始。`verify`、`scan` 和 `flash --dry-run` 均不写设备。
-- 设备已支持 `HID_1`：预演结果与实物一致后，按[自动更新](#后续版本自动更新)选择单台或整套。
-- 更新中断：保留原包、会话文件和 USB 插口，先读[恢复规则](#更新中断后)。
-- 修改工具：参阅[源码与构建](#源码与构建)、[写盘保护机制](docs/WRITE_SAFETY.zh-CN.md)。
+## 更新流程
+
+1. [校验固件包并识别设备](#固件校验与设备识别)。`verify`、`scan` 和 `flash --dry-run` 均为只读操作。
+2. 已支持 `HID_1` 的设备可在确认预演结果后[写入固件](#固件写入)。旧版固件请先查阅[首次安装](#首次安装)。
+3. 设备重连后，更新器核对版本和 Build ID。若更新中断，请保留原固件包、会话文件及 USB 连接位置，按[恢复流程](#中断恢复)处理。
 
 > **更新或回退前请注意：** EA3 和 EAair 在 Build ID 变化后，首次启动会重置模式、端点、无线偏好、外部供电和灯光设置，保留蓝牙配对和 Studio 键位。设备成功记录新 Build ID 后会再重启一次，请保持连接。重刷同一构建会保留这些偏好。
 
-## 首次安装支持更新的固件
+## 首次安装
 
 旧固件没有 `HID_1` 时，默认扫描找不到设备。可按下表手动安装；支持旧串口协议的 EA3 另见[迁移说明](#兼容旧版-ea3)。
 
-每次只连接一块待更新的板，进入该板的 UF2 模式，将**对应角色的一份**
-应用拖到启动盘，等待重启后再换下一块。不要把整个文件夹拖进去，不需要 `settings_reset`。
+每次只连接一块电路板。进入 UF2 模式后，仅将**与该设备角色对应的应用镜像**复制到引导盘。等待设备重启后再连接下一块板。切勿复制整个目录或写入 `settings_reset`。
+
 EA3 接收器使用现有 TinyUF2 的 `S3DKC1BOOT`，升级后只接原生 USB 即可。
 左右半区和 EAair 接收器使用 nice!nano v2 兼容 UF2。仅 EAair 接收器还接受
 `nRF52840-pca10059-v1`，挂载和写入时均核对引导 USB 序列号与应用 UID。两块半区的启动盘不能区分左右。
@@ -33,7 +34,7 @@ EA3 接收器使用现有 TinyUF2 的 `S3DKC1BOOT`，升级后只接原生 USB �
 | EA3 | `EA3_ea3_left.uf2` | `EA3_ea3_right.uf2` | `EA3-ESP32S3-screen_tinyuf2.uf2` |
 | EAair | `EAair_left.uf2` | `EAair_right.uf2` | `EAair_dongle.uf2` |
 
-## 检查和识别
+## 固件校验与设备识别
 
 在解压后的目录打开 PowerShell。`verify` 只读文件；`scan` 只查询 HID，
 `--dry-run` 额外核对 Windows USB 位置，均不请求重启。
@@ -49,9 +50,9 @@ EA3 接收器使用现有 TinyUF2 的 `S3DKC1BOOT`，升级后只接原生 USB �
 型号及角色由应用 Target ID 判断；UID 取自 HWINFO，与 USB 序列号比对。
 同型号同角色接入多块时按 UID 逐一选择。整套选择按角色，不推断无线配对关系。
 
-## 后续版本自动更新
+## 固件写入
 
-以下命令可能实际写入。请按需选择一条，并将 `DEVICE_UID` 替换为设备的实际 UID。关闭其他更新工具；更新过程中不要换 USB 插口。
+**以下命令可能写入设备。** 请按需选择一条，并将 `DEVICE_UID` 替换为设备的实际 UID。关闭其他更新工具，更新过程中保持 USB 插口不变。
 
 ```powershell
 .\ea-updater.exe flash --uid "DEVICE_UID" --file .\EA3\EA3_ea3_left.uf2
@@ -60,11 +61,11 @@ EA3 接收器使用现有 TinyUF2 的 `S3DKC1BOOT`，升级后只接原生 USB �
 .\ea-updater.exe resume --session last
 ```
 
-日常更新请选择可信来源的 EAU1 日用应用。单文件需同目录 `SHA256SUMS` 或 `--sha256` 指定完整摘要。整包使用 `firmware.json`、摘要与 UF2 内嵌身份互查。摘要不代替签名。
+单文件更新需要同目录下的 `SHA256SUMS`，也可通过 `--sha256` 指定完整摘要。整包更新时，工具会交叉核对 `firmware.json`、文件摘要和 UF2 内嵌的设备标识。摘要校验无法验证发布者身份。
 
-**校验通过不代表镜像适合日用。** 本仓不分发固件。仅使用与设备匹配的可信应用固件。不要用这些更新命令写入 `settings_reset` 或引导镜像。
+本仓库不分发固件。请确认 EAU1 应用镜像的来源、适用硬件和用途。**禁止使用上述命令写入 `settings_reset` 或引导程序。**
 
-## 更新中断后
+## 中断恢复
 
 会话保存在 `%LOCALAPPDATA%\ErgoAstra\Updater`。写入过程中的 I/O 错误记录在 `last_io_error`。
 EA3 和 EAair 遇到明确的写入或落盘错误（包括 Windows 34）先检查应用：
@@ -97,14 +98,14 @@ cargo run --locked -- --help
 cargo build --release --locked
 ```
 
-| 要追踪的步骤 | 代码 |
+| 功能 | 源文件 |
 |---|---|
 | 解析命令、选择目标、保存和恢复会话 | [main.rs](src/main.rs) 的 `main()`、`run()` |
 | 加载包、核对摘要、读取 UF2 身份 | [firmware.rs](src/firmware.rs) 的 `load()`、`parse_uf2()` |
 | 枚举设备、请求重启、写入与重连 | [transport.rs](src/transport.rs)、[native.rs](src/native.rs) |
 | 旧版 EA3 串口迁移 | [usb.ps1](src/usb.ps1) |
 
-### 如何避免写错盘
+### 引导卷识别与写入保护
 
 设备进入 UF2 模式后，更新器会重新核对物理插口、引导盘和卷身份。详见[写盘保护机制](docs/WRITE_SAFETY.zh-CN.md)。
 

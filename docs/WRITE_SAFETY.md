@@ -11,4 +11,4 @@ For EA3 and EAair v0.5.4 EAU1, the Rust CLI handles HID, USB location, disk matc
 2. **Confirm the volume.** At mount time and again before file creation, the updater requires two consecutive observations of the same volume. It checks the port, disk number, volume serial number, drive letter and Board-ID. The EAair receiver accepts `nRF52840-nicenano` and `nRF52840-pca10059-v1` boot drives and verifies the bootloader UID.
 3. **Create the file.** Both models use the volume GUID path. A transient volume error triggers another identity check. The updater makes at most three attempts to create the file and never overwrites an existing file.
 
-File creation attempts are counted separately from a repeat flash after a write failure. The target application must reconnect and pass version and Build ID checks. For interruptions, see [recovery rules](../README.md#after-an-interruption).
+File creation attempts are counted separately from a repeat flash after a write failure. The target application must reconnect and pass version and Build ID checks. For interruptions, see [recovery](../README.md#recovery).
