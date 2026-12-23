@@ -11,16 +11,21 @@
 
 `ea-updater` is a command-line firmware updater for EA3 and EAair, written in Rust. Windows x64 supports device discovery, UF2 installation and verification after reconnect. Linux supports offline package verification.
 
+The three roles are `left`, `right` and `dongle` (the 2.4 GHz USB dongle).
+
 ## Update procedure
+
+The diagram covers a standard Windows HID update and two recovery cases. For retry conditions and the EAair exception, see [Recovery](#recovery).
 
 ```mermaid
 flowchart TB
     A["Check image and target"] --> B["Match UID and USB location"]
-    B --> C["Write UF2 to boot volume"]
+    B --> V["Verify boot volume"]
+    V --> C["Write UF2 to boot volume"]
     C --> D{"Build verified on reconnect?"}
     D -->|Yes| E["Mark verified"]
     D -->|Unconfirmed| F["Keep session for recovery"]
-    G["resume"] --> H["Recheck package and session"]
+    G["resume"] --> H["Recheck images and session"]
     H -->|Already verified| I["Skip"]
     H -->|Uncertain write| D
 ```
@@ -35,13 +40,15 @@ flowchart TB
 
 ## First installation
 
+**File names:** The table and commands use example package names. A local product build produces `left.uf2`, `right.uf2` and `dongle.uf2`. That directory alone cannot be used with `--package`, which also requires `firmware.json` and `SHA256SUMS`. For one local image, use `--file` with its expected SHA-256 digest.
+
 Default discovery cannot find older firmware without `HID_1`. Install manually using the table below, or see [legacy EA3 migration](#legacy-ea3-migration) for supported serial devices.
 
 Connect one board at a time. Enter UF2 mode and copy **one application for that role** to the boot drive. Wait for the reboot before connecting the next board. Do not copy the whole directory or use `settings_reset`.
 
-The EA3 receiver uses the existing TinyUF2 `S3DKC1BOOT` drive. After migration, only native USB is needed. Both halves and the EAair receiver use nice!nano v2 compatible UF2 images. Only the EAair receiver also accepts `nRF52840-pca10059-v1`; the updater compares the boot USB serial with the application UID at mount and write time. The boot drives alone cannot distinguish left from right.
+The EA3 dongle uses TinyUF2. The volume label `S3DKC1BOOT` and the `Board-ID` checked by the updater (`ESP32S3-DevKitC-v1.0`) are different identifiers. After migration, only native USB is needed. Both halves and the EAair dongle use `nRF52840-nicenano`. For the EAair dongle only, the updater also accepts `nRF52840-pca10059-v1` and checks the bootloader USB serial against the application UID at mount and write time. The Board-ID alone cannot distinguish the left half from the right.
 
-| Model | Left | Right | Receiver |
+| Model | Left | Right | Dongle |
 |---|---|---|---|
 | EA3 | `EA3_ea3_left.uf2` | `EA3_ea3_right.uf2` | `EA3-ESP32S3-screen_tinyuf2.uf2` |
 | EAair | `EAair_left.uf2` | `EAair_right.uf2` | `EAair_dongle.uf2` |
@@ -82,11 +89,11 @@ Stop and inspect the device for legacy serial migration, a timeout, ambiguous id
 
 `resume` rechecks original paths, digests and targets and skips verified devices. For uncertain outcomes after reboot or writing, it rechecks UID, location and build without writing again. If the application has not returned, restore that device manually before resuming. Specify the UID explicitly when starting over.
 
-One exception allows a first write: a single EAair receiver session interrupted at `RebootRequested`, before writing, with the receiver still in UF2 mode at the original USB location. Use `.\ea-updater.exe resume --session <session-file> --boot-uid <original-application-UID>`. The option is rejected from `Writing` onward.
+One exception allows a first write: a single EAair dongle session interrupted at `RebootRequested`, before writing, with the dongle still in UF2 mode at the original USB location. Use `.\ea-updater.exe resume --session <session-file> --boot-uid <original-application-UID>`. The option is rejected from `Writing` onward.
 
 ## Legacy EA3 migration
 
-Only explicit `--legacy-port COMxx --uid <native-USB-serial>` enables `EA3-UPDATE/1` for `scan` or `flash`. Select the corresponding CDC port for a half. For ESP32-S3 connect native USB and CH343 UART0 simultaneously, with only one receiver of that model attached. The legacy UART cannot uniquely identify the chip. Upgrade manually if the wiring is uncertain. Older EAair firmware does not support this protocol. Migration must target a new HID application.
+Only explicit `--legacy-port COMxx --uid <native-USB-serial>` enables `EA3-UPDATE/1` for `scan` or `flash`. Select the corresponding CDC port for a half. For ESP32-S3 connect native USB and CH343 UART0 simultaneously, with only one dongle of that model attached. The legacy UART cannot uniquely identify the chip. Upgrade manually if the wiring is uncertain. Older EAair firmware does not support this protocol. Migration must target a new HID application.
 
 ## Source and build
 
