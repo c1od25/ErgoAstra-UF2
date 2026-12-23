@@ -5,6 +5,10 @@
 > [!IMPORTANT]
 > 本项目当前所有文档均由 AI 模型编写，尚未完成人工修改与校对。内容可能存在错误或遗漏，请仔细甄别，并在操作前核实关键信息。后续将逐步完成人工修改与校对。
 
+用 `cargo test --locked` 测试合成 UF2 数据块。在仓库根目录运行 `./scripts/test.sh`，无需硬件。
+
+[主机测试](https://github.com/c1od25/ErgoAstra/blob/main/doc/TESTING.zh-CN.md) · [架构与依赖](https://github.com/c1od25/ErgoAstra/blob/main/doc/ARCHITECTURE.zh-CN.md) · [AI 辅助开发](https://github.com/c1od25/ErgoAstra/blob/main/doc/AI_DEVELOPMENT.zh-CN.md)
+
 > **射频性能：尚未验证射频性能是否符合预期。** 暂不对通信距离、时延、吞吐量或可靠性作出承诺。
 
 [项目主页](https://github.com/c1od25/ErgoAstra/blob/main/README.zh-CN.md) · [写盘保护机制](docs/WRITE_SAFETY.zh-CN.md)

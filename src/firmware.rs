@@ -225,3 +225,6 @@ pub fn load(path: &Path, sha: Option<&str>) -> Result<Vec<Image>> {
     }
     Ok(images)
 }
+
+#[cfg(test)]
+mod host_tests;
