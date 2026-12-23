@@ -13,6 +13,18 @@
 
 ## Update procedure
 
+```mermaid
+flowchart TB
+    A["Check image and target"] --> B["Match UID and USB location"]
+    B --> C["Write UF2 to boot volume"]
+    C --> D{"Build verified on reconnect?"}
+    D -->|Yes| E["Mark verified"]
+    D -->|Unconfirmed| F["Keep session for recovery"]
+    G["resume"] --> H["Recheck package and session"]
+    H -->|Already verified| I["Skip"]
+    H -->|Uncertain write| D
+```
+
 **Windows update path:** Check image and target → match UID and USB location → write UF2 → verify version and Build ID after reconnect.
 
 1. [Verify the package and identify the devices](#verification-and-discovery). `verify`, `scan` and `flash --dry-run` are read-only operations.
