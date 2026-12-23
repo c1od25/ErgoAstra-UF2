@@ -5,10 +5,6 @@
 > [!IMPORTANT]
 > This project’s documentation was written with AI assistance. Human editing and proofreading are still pending. The documentation may contain errors or omissions. Read it critically and verify key details before taking action. Human editors will revise and proofread the documents in stages.
 
-Test synthetic UF2 blocks with `cargo test --locked`. Run `./scripts/test.sh` at the repository root without hardware.
-
-[Host tests](https://github.com/c1od25/ErgoAstra/blob/main/doc/TESTING.md) · [Architecture and dependencies](https://github.com/c1od25/ErgoAstra/blob/main/doc/ARCHITECTURE.md) · [AI-assisted development](https://github.com/c1od25/ErgoAstra/blob/main/doc/AI_DEVELOPMENT.md)
-
 > **RF performance:** It has not been verified that radio performance meets the intended requirements. No claims are made about range, latency, throughput or reliability.
 
 [Project overview](https://github.com/c1od25/ErgoAstra) · [Write safeguards](docs/WRITE_SAFETY.md)
@@ -16,6 +12,8 @@ Test synthetic UF2 blocks with `cargo test --locked`. Run `./scripts/test.sh` at
 `ea-updater` is a command-line firmware updater for EA3 and EAair, written in Rust. Windows x64 supports device discovery, UF2 installation and verification after reconnect. Linux supports offline package verification.
 
 ## Update procedure
+
+**Windows update path:** Check image and target → match UID and USB location → write UF2 → verify version and Build ID after reconnect.
 
 1. [Verify the package and identify the devices](#verification-and-discovery). `verify`, `scan` and `flash --dry-run` are read-only operations.
 2. For devices that support `HID_1`, confirm the dry run matches the hardware before [writing firmware](#firmware-installation). For older devices, see [first installation](#first-installation).
@@ -94,6 +92,8 @@ cargo build --release --locked
 | Load packages, check digests and parse UF2 identity | `load()` and `parse_uf2()` in [firmware.rs](src/firmware.rs) |
 | Enumerate, reboot, write and reconnect | [transport.rs](src/transport.rs), [native.rs](src/native.rs) |
 | Migrate legacy EA3 serial devices | [usb.ps1](src/usb.ps1) |
+
+Run `./scripts/test.sh` or `cargo test --locked` at the repository root to test the parser with synthetic UF2 blocks. No device is required.
 
 ### Boot volume identification and write protection
 

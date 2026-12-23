@@ -5,10 +5,6 @@
 > [!IMPORTANT]
 > 本项目文档在 AI 模型的辅助下编写，尚未完成人工修改与校对。内容可能存在错误或遗漏，请仔细甄别，并在操作前核实关键信息。后续将逐步完成人工修改与校对。
 
-用 `cargo test --locked` 测试合成 UF2 数据块。在仓库根目录运行 `./scripts/test.sh`，无需硬件。
-
-[主机测试](https://github.com/c1od25/ErgoAstra/blob/main/doc/TESTING.zh-CN.md) · [架构与依赖](https://github.com/c1od25/ErgoAstra/blob/main/doc/ARCHITECTURE.zh-CN.md) · [AI 辅助开发](https://github.com/c1od25/ErgoAstra/blob/main/doc/AI_DEVELOPMENT.zh-CN.md)
-
 > **射频性能：尚未验证射频性能是否符合预期。** 暂不对通信距离、时延、吞吐量或可靠性作出承诺。
 
 [项目主页](https://github.com/c1od25/ErgoAstra/blob/main/README.zh-CN.md) · [写盘保护机制](docs/WRITE_SAFETY.zh-CN.md)
@@ -16,6 +12,8 @@
 `ea-updater` 是面向 EA3 和 EAair 的命令行固件更新工具，使用 Rust 编写。Windows x64 支持设备识别、UF2 写入及重连验证；Linux 支持离线校验固件包。
 
 ## 更新流程
+
+**Windows 更新路径：** 校验镜像与目标 → 核对 UID 和 USB 位置 → 写入 UF2 → 重连后核对版本与 Build ID。
 
 1. [校验固件包并识别设备](#固件校验与设备识别)。`verify`、`scan` 和 `flash --dry-run` 均为只读操作。
 2. 已支持 `HID_1` 的设备可在确认预演结果后[写入固件](#固件写入)。旧版固件请先查阅[首次安装](#首次安装)。
@@ -108,6 +106,8 @@ cargo build --release --locked
 | 加载包、核对摘要、读取 UF2 身份 | [firmware.rs](src/firmware.rs) 的 `load()`、`parse_uf2()` |
 | 枚举设备、请求重启、写入与重连 | [transport.rs](src/transport.rs)、[native.rs](src/native.rs) |
 | 旧版 EA3 串口迁移 | [usb.ps1](src/usb.ps1) |
+
+在仓库根目录运行 `./scripts/test.sh` 或 `cargo test --locked` 可用合成数据块测试 UF2 解析，无需连接设备。
 
 ### 引导卷识别与写入保护
 
